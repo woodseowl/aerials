@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f3ee">
+<title>South Hill, 1938 and 2023</title>
+<style>
+:root{color-scheme:light;--paper:#f4f3ee;--ink:#18342e;--muted:#465a53}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
+main{width:min(100% - 32px, 980px);margin:clamp(26px,6vw,70px) auto 36px}
+.eyebrow{margin:0;font-size:.76rem;text-transform:uppercase;letter-spacing:.13em;font-weight:750;color:var(--muted)}
+h1{margin:.1em 0 .12em;font-family:Georgia,serif;font-size:clamp(2.3rem,7vw,4rem);font-weight:500;line-height:1.08}
+.instructions{margin:0 0 1.05rem;color:var(--muted);font-size:clamp(.9rem,2.5vw,1.05rem)}
+figure{margin:0}
+.key{display:flex;justify-content:space-between;gap:12px;margin:0 0 .4rem;font-size:.9rem;font-weight:750}
+.key span:last-child{text-align:right}
+.compare{--split:50%;--divider:clamp(2px,var(--split),calc(100% - 2px));position:relative;aspect-ratio:3072/2416;overflow:hidden;border-radius:8px;background:#4a554c;isolation:isolate}
+.compare img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.compare .historic{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.divider{position:absolute;inset:0 auto 0 var(--divider);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #13252077;pointer-events:none}
+.grip{position:absolute;top:50%;left:clamp(23px,var(--split),calc(100% - 23px));transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#18342e;box-shadow:0 1px 8px #0008;pointer-events:none}
+.grip svg{width:24px;height:24px}
+.compare input{position:absolute;inset:0;margin:0;width:100%;height:100%;z-index:2;opacity:0;cursor:ew-resize;touch-action:pan-y;appearance:none;-webkit-appearance:none;background:transparent}
+.compare input::-webkit-slider-runnable-track{height:100%}
+.compare input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1px;height:100%}
+.compare input::-moz-range-track{height:100%}
+.compare input::-moz-range-thumb{width:1px;height:44px;border:0}
+.compare:focus-within{outline:3px solid #28664e;outline-offset:4px}
+noscript{display:block;margin-top:.65rem}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.85rem}
+a{color:inherit;text-underline-offset:.16em}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Tompkins County, New York</p>
+  <h1>South Hill, then and now</h1>
+  <p class="instructions" id="instructions">Drag or swipe the divider. With the slider focused, use the arrow keys.</p>
+  <figure aria-label="Aerial view of South Hill in 1938 and 2023">
+    <div class="key"><span>June 14, 1938</span><span>Spring 2023</span></div>
+    <div class="compare" id="comparison">
+      <img src="photos/South-Hill-2023-aligned-to-ARU-3-7.jpg" width="3072" height="2416" alt="Spring 2023 color aerial of South Hill, aligned to the 1938 photograph." draggable="false">
+      <img class="historic" src="photos/1938-ARU-3-7-northeast.jpg" width="3072" height="2416" alt="June 14, 1938 black-and-white aerial of South Hill, frame ARU-3-7." draggable="false">
+      <div class="divider" aria-hidden="true"></div>
+      <div class="grip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
+      <input id="split" type="range" min="0" max="100" value="50" aria-label="1938 image reveal" aria-describedby="instructions" aria-valuetext="50% 1938, 50% 2023">
+    </div>
+    <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-northeast.jpg">1938 photo</a> and the <a href="photos/South-Hill-2023-aligned-to-ARU-3-7.jpg">2023 photo</a> separately.</noscript>
+    <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>, aligned to the historic frame.</figcaption>
+  </figure>
+</main>
+<script>
+const split = document.getElementById('split');
+const comparison = document.getElementById('comparison');
+function updateComparison() {
+  const percent = Number(split.value);
+  comparison.style.setProperty('--split', percent + '%');
+  split.setAttribute('aria-valuetext', percent + '% 1938, ' + (100 - percent) + '% 2023');
+}
+split.addEventListener('input', updateComparison);
+updateComparison();
+</script>
+</body>
+</html>
