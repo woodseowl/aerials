@@ -97,7 +97,7 @@ a{color:inherit;text-underline-offset:.16em}
       <div class="grip" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="1938 image reveal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% 1938, 50% 2023"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
     </div>
     <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-no-warp.jpg">1938 photo</a> and the <a href="photos/2023-South-Hill-no-warp.jpg">2023 photo</a> separately.</noscript>
-    <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>. The 1938 image is rotated 2.7° clockwise, scaled uniformly to 98.6%, and positioned against the 2023 image without local warping. Contrast and detail enhanced for viewing. For visual comparison, not a survey.</figcaption>
+    <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>. The 1938 image is aligned to the 2023 image using rotation, uniform scaling, and a slight north–south perspective correction. Contrast and detail enhanced for viewing. For visual comparison, not a survey.</figcaption>
   </figure>
   <section class="align-panel" id="align-panel" aria-labelledby="align-heading" hidden>
     <h2 id="align-heading">Align the 1938 photo</h2>
@@ -170,10 +170,12 @@ a{color:inherit;text-underline-offset:.16em}
   // Overlay transform is independent of the shared zoom/pan and the divider.
   // X/Y are in the 3183 x 2567 comparison canvas, right/down positive.
   const base = Object.freeze({angle:2.723245907, scale:98.55093403, x:0, y:0, ns:0, ew:0});
+  // Public default chosen using the South Hill v2 alignment editor.
+  const publishedFit = Object.freeze({angle:2.7232, scale:99.9509, x:0, y:5, ns:2.6, ew:0});
   const settingsKey = 'south-hill-align-v1';
   const canvasW = 3183, canvasH = 2567;
   const fields = {angle:[-180,180,.1], scale:[25,250,.1], x:[-canvasW,canvasW,5], y:[-canvasH,canvasH,5], ns:[-20,20,.1], ew:[-20,20,.1]};
-  const fit = {...base};
+  const fit = {...publishedFit};
   const get = id => document.getElementById(id);
   const panel = get('align-panel'), toggle = get('align-toggle');
   const swipeButton = get('swipe-mode'), ghostButton = get('ghost-mode');
@@ -194,16 +196,17 @@ a{color:inherit;text-underline-offset:.16em}
   }
 
   function overlay() {
+    const active = panel.hidden ? publishedFit : fit;
     const unit = w / canvasW;
-    const angle = fit.angle - base.angle;
-    const ratio = fit.scale / base.scale;
+    const angle = active.angle - base.angle;
+    const ratio = active.scale / base.scale;
     // Projective divide about the canvas center, before the relative similarity.
     // At the south/east edge the denominator grows by the entered fraction.
-    const u = w ? fit.ew / (50*w) : 0;
-    const v = h ? fit.ns / (50*h) : 0;
+    const u = w ? active.ew / (50*w) : 0;
+    const v = h ? active.ns / (50*h) : 0;
     const keystone = u || v ? ' matrix3d(1,0,0,'+u+',0,1,0,'+v+',0,0,1,0,0,0,0,1)' : '';
     view.style.setProperty('--historic-transform',
-      'translate('+fit.x*unit+'px,'+fit.y*unit+'px) rotate('+angle+'deg) scale('+ratio+')'+keystone);
+      'translate('+active.x*unit+'px,'+active.y*unit+'px) rotate('+angle+'deg) scale('+ratio+')'+keystone);
   }
 
   function showValues(skip) {
@@ -243,6 +246,7 @@ a{color:inherit;text-underline-offset:.16em}
     view.setAttribute('aria-describedby',open ? 'align-hint' : 'instructions');
     setComparison(ghost);
     measure();
+    overlay();
   }
 
   for (const [key,[min,max]] of Object.entries(fields)) {
@@ -280,8 +284,8 @@ a{color:inherit;text-underline-offset:.16em}
   setOpacity();
   toggle.addEventListener('click',() => showPanel(panel.hidden));
   get('align-reset').addEventListener('click',() => {
-    Object.assign(fit,base); refreshFit(); saveFit();
-    status.textContent = 'Starting fit restored. Zoom and divider unchanged.';
+    Object.assign(fit,publishedFit); refreshFit(); saveFit();
+    status.textContent = 'Published fit restored. Zoom and divider unchanged.';
   });
   get('align-copy').addEventListener('click',async () => {
     const value = '1938 fit (South Hill v2): rotation '+fit.angle.toFixed(4)+'° CW; scale '+fit.scale.toFixed(4)
