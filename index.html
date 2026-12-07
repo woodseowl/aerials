@@ -16,7 +16,7 @@ h1{margin:.1em 0 .12em;font-family:Georgia,serif;font-size:clamp(2.3rem,7vw,4rem
 figure{margin:0}
 .key{display:flex;justify-content:space-between;gap:12px;margin:0 0 .4rem;font-size:.9rem;font-weight:750}
 .key span:last-child{text-align:right}
-.compare{position:relative;aspect-ratio:3072/2416;overflow:hidden;border-radius:8px;background:#4a554c;isolation:isolate}
+.compare{position:relative;aspect-ratio:3183/2567;overflow:hidden;border-radius:8px;background:#4a554c;isolation:isolate}
 .compare img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
 .divider{position:absolute;inset:0 auto 0 50%;width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #13252077;pointer-events:none}
 .grip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#18342e;box-shadow:0 1px 8px #0008;pointer-events:none}
@@ -57,13 +57,13 @@ a{color:inherit;text-underline-offset:.16em}
   <figure aria-label="Aerial view of South Hill in 1938 and 2023">
     <div class="key"><span>June 14, 1938</span><span>Spring 2023</span></div>
     <div class="compare" id="comparison" tabindex="0" role="group" aria-label="Aerial photo viewport" aria-describedby="instructions">
-      <div class="layer"><img src="photos/2023-South-Hill-dam-alignment.jpg" width="3072" height="2416" alt="Spring 2023 color aerial of South Hill, aligned to the 1938 photograph." draggable="false"></div>
-      <div class="reveal"><div class="layer"><img class="historic" src="photos/1938-ARU-3-7-detail.jpg" width="3072" height="2416" alt="June 14, 1938 black-and-white aerial of South Hill, frame ARU-3-7." draggable="false"></div></div>
+      <div class="layer"><img src="photos/2023-South-Hill-no-warp.jpg" width="3183" height="2567" alt="Spring 2023 color aerial of South Hill, cropped to the comparison area." draggable="false"></div>
+      <div class="reveal"><div class="layer"><img class="historic" src="photos/1938-ARU-3-7-no-warp.jpg" width="3183" height="2567" alt="June 14, 1938 black-and-white aerial of South Hill, frame ARU-3-7." draggable="false"></div></div>
       <div class="divider" aria-hidden="true"></div>
       <div class="grip" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="1938 image reveal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% 1938, 50% 2023"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
     </div>
-    <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-northeast.jpg">1938 photo</a> and the <a href="photos/South-Hill-2023-aligned-to-ARU-3-7.jpg">2023 photo</a> separately.</noscript>
-    <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>, aligned to the historic frame. Contrast and detail enhanced for viewing; alignment refined around shared landmarks, including the Lake Treman dam. For visual comparison, not a survey.</figcaption>
+    <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-no-warp.jpg">1938 photo</a> and the <a href="photos/2023-South-Hill-no-warp.jpg">2023 photo</a> separately.</noscript>
+    <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>. The 1938 image is rotated 2.7° clockwise, scaled uniformly to 98.6%, and positioned against the 2023 image without local warping. Contrast and detail enhanced for viewing. For visual comparison, not a survey.</figcaption>
   </figure>
 </main>
 <script>
