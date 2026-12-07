@@ -250,15 +250,14 @@ a{color:inherit;text-underline-offset:.16em}
   get('align-copy').addEventListener('click',async () => {
     const value = '1938 fit (South Hill v1): rotation '+fit.angle.toFixed(4)+'° CW; scale '+fit.scale.toFixed(4)
       +'%; X '+fit.x+' px; Y '+fit.y+' px (right/down positive; offsets from starting fit).';
+    copyText.value = value;
+    copyText.hidden = false;
+    status.textContent = 'You can also select and copy the settings below.';
     try {
       await navigator.clipboard.writeText(value);
-      status.textContent = 'Settings copied.';
+      if (!copyText.hidden && copyText.value === value) status.textContent = 'Settings copied.';
     } catch {
-      copyText.hidden = false;
-      copyText.value = value;
-      copyText.focus();
-      copyText.select();
-      status.textContent = 'Settings selected. Use Copy to copy them.';
+      // Some embedded browsers block clipboard access. The text stays selectable.
     }
   });
   toggle.hidden = false;
