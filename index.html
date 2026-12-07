@@ -41,6 +41,33 @@ a{color:inherit;text-underline-offset:.16em}
 .grip:focus-visible,.zoom-tools button:focus-visible{outline:3px solid #28664e;outline-offset:3px}
 .compare:focus-within{outline:none}
 .compare:focus-visible{outline:3px solid #28664e;outline-offset:4px}
+[hidden]{display:none!important}
+.reveal{background:#1e1e1e}
+.compare .historic{transform:var(--historic-transform,none);transform-origin:center}
+.align-toggle{margin-inline-start:auto}
+.align-toggle[aria-expanded="true"],.align-mode button[aria-pressed="true"]{background:#18342e;color:white;border-color:#18342e}
+.compare[data-align-move]{cursor:move}
+.align-panel{margin-top:.85rem;padding:12px;border:1px solid #bac8bd;border-radius:8px;background:#edf1e9}
+.align-panel h2{margin:0 0 .25rem;font-size:1.08rem}
+.align-note{font-size:.86rem;color:var(--muted);margin:0 0 .65rem}
+.align-mode,.align-actions{display:flex;gap:6px;flex-wrap:wrap}
+.align-panel button{appearance:none;flex:1;min-width:44px;min-height:44px;padding:0 .5rem;background:white;border:1px solid #a7b7ab;border-radius:7px;color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
+.align-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:.7rem 0}
+.align-field>label{display:block;font-size:.82rem;font-weight:700;margin-bottom:.22rem}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:3px}
+.stepper button{padding:0;font-size:1.15rem}
+.stepper input,.settings-text{width:100%;min-width:0;min-height:44px;padding:0 2px;border:1px solid #a7b7ab;border-radius:6px;background:#fff;color:var(--ink);font:inherit;font-size:16px;text-align:center;font-variant-numeric:tabular-nums;appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+.settings-text{margin:.45rem 0;padding:.35rem .5rem;text-align:left;resize:vertical}
+.align-status{margin:.3rem 0 0;color:var(--muted);font-size:.85rem}
+.align-status:empty{display:none}
+.align-panel :focus-visible,.align-toggle:focus-visible{outline:3px solid #28664e;outline-offset:2px}
+@media(max-width:374px){.align-fields{grid-template-columns:minmax(0,1fr)}}
+@media(orientation:landscape) and (min-width:800px){
+  main.editing{width:min(100% - 32px,1220px);margin-top:15px}
+  .editing .compare-layout{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:16px;align-items:start}
+  .editing .align-panel{margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -53,7 +80,9 @@ a{color:inherit;text-underline-offset:.16em}
     <span class="zoom-level" id="zoom-level" aria-live="polite">100%</span>
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <button type="button" id="zoom-reset">Reset</button>
+    <button type="button" class="align-toggle" id="align-toggle" aria-expanded="false" aria-controls="align-panel" hidden>Align 1938</button>
   </div>
+  <div class="compare-layout">
   <figure aria-label="Aerial view of South Hill in 1938 and 2023">
     <div class="key"><span>June 14, 1938</span><span>Spring 2023</span></div>
     <div class="compare" id="comparison" tabindex="0" role="group" aria-label="Aerial photo viewport" aria-describedby="instructions">
@@ -65,6 +94,43 @@ a{color:inherit;text-underline-offset:.16em}
     <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-no-warp.jpg">1938 photo</a> and the <a href="photos/2023-South-Hill-no-warp.jpg">2023 photo</a> separately.</noscript>
     <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>. The 1938 image is rotated 2.7° clockwise, scaled uniformly to 98.6%, and positioned against the 2023 image without local warping. Contrast and detail enhanced for viewing. For visual comparison, not a survey.</figcaption>
   </figure>
+  <section class="align-panel" id="align-panel" aria-labelledby="align-heading" hidden>
+    <h2 id="align-heading">Align the 1938 photo</h2>
+    <p class="align-note" id="align-hint">Drag the image to move 1938. The divider still swipes and two fingers still zoom.</p>
+    <div class="align-mode" role="group" aria-label="One-finger drag">
+      <button type="button" id="move-1938" aria-pressed="true">Move 1938</button>
+      <button type="button" id="pan-view" aria-pressed="false">Pan view</button>
+    </div>
+    <div class="align-fields">
+      <div class="align-field"><label for="align-angle">Rotation (° CW)</label><div class="stepper">
+        <button type="button" data-nudge="angle" data-sign="-1" aria-label="Rotate counterclockwise">−</button>
+        <input type="number" inputmode="decimal" id="align-angle" step=".01" min="-180" max="180">
+        <button type="button" data-nudge="angle" data-sign="1" aria-label="Rotate clockwise">+</button>
+      </div></div>
+      <div class="align-field"><label for="align-scale">Scale (%)</label><div class="stepper">
+        <button type="button" data-nudge="scale" data-sign="-1" aria-label="Decrease scale">−</button>
+        <input type="number" inputmode="decimal" id="align-scale" step=".01" min="25" max="250">
+        <button type="button" data-nudge="scale" data-sign="1" aria-label="Increase scale">+</button>
+      </div></div>
+      <div class="align-field"><label for="align-x">X offset (px)</label><div class="stepper">
+        <button type="button" data-nudge="x" data-sign="-1" aria-label="Move left">−</button>
+        <input type="number" inputmode="decimal" id="align-x" step="1" min="-3183" max="3183">
+        <button type="button" data-nudge="x" data-sign="1" aria-label="Move right">+</button>
+      </div></div>
+      <div class="align-field"><label for="align-y">Y offset (px)</label><div class="stepper">
+        <button type="button" data-nudge="y" data-sign="-1" aria-label="Move up">−</button>
+        <input type="number" inputmode="decimal" id="align-y" step="1" min="-2567" max="2567">
+        <button type="button" data-nudge="y" data-sign="1" aria-label="Move down">+</button>
+      </div></div>
+    </div>
+    <div class="align-actions">
+      <button type="button" id="align-reset">Reset fit</button>
+      <button type="button" id="align-copy">Copy settings</button>
+    </div>
+    <textarea id="align-copy-text" class="settings-text" aria-label="Alignment settings to copy" rows="3" readonly hidden></textarea>
+    <p class="align-status" id="align-status" role="status"></p>
+  </section>
+  </div>
 </main>
 <script>
 (() => {
@@ -80,6 +146,123 @@ a{color:inherit;text-underline-offset:.16em}
   const minZoom = 1, maxZoom = 8, step = 1.5;
   let w = 0, h = 0, scale = 1, x = 0, y = 0, split = .5;
   let gesture = null;
+
+  // Overlay transform is independent of the shared zoom/pan and the divider.
+  // X/Y are in the 3183 x 2567 comparison canvas, right/down positive.
+  const base = Object.freeze({angle:2.723245907, scale:98.55093403, x:0, y:0});
+  const settingsKey = 'south-hill-align-v1';
+  const canvasW = 3183, canvasH = 2567;
+  const fields = {angle:[-180,180,.1], scale:[25,250,.1], x:[-canvasW,canvasW,5], y:[-canvasH,canvasH,5]};
+  const fit = {...base};
+  const get = id => document.getElementById(id);
+  const panel = get('align-panel'), toggle = get('align-toggle'), hint = get('align-hint');
+  const moveButton = get('move-1938'), panButton = get('pan-view');
+  const copyText = get('align-copy-text'), status = get('align-status');
+  const inputs = Object.fromEntries(Object.keys(fields).map(k => [k,get('align-'+k)]));
+  let moveHistoric = true;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey));
+    for (const [key,[min,max]] of Object.entries(fields)) {
+      if (Number.isFinite(saved?.[key])) fit[key] = clamp(saved[key],min,max);
+    }
+  } catch {}
+
+  function saveFit() {
+    try { localStorage.setItem(settingsKey,JSON.stringify(fit)); } catch {}
+  }
+
+  function overlay() {
+    const unit = w / canvasW;
+    const angle = fit.angle - base.angle;
+    const ratio = fit.scale / base.scale;
+    view.style.setProperty('--historic-transform',
+      'translate('+fit.x*unit+'px,'+fit.y*unit+'px) rotate('+angle+'deg) scale('+ratio+')');
+  }
+
+  function showValues(skip) {
+    for (const key in inputs) {
+      if (key !== skip) inputs[key].value = Number(fit[key].toFixed(key === 'x' || key === 'y' ? 0 : 2));
+    }
+  }
+
+  function refreshFit(skip) {
+    status.textContent = '';
+    copyText.hidden = true;
+    overlay();
+    showValues(skip);
+  }
+
+  function setMode(move) {
+    moveHistoric = move;
+    moveButton.setAttribute('aria-pressed',String(move));
+    panButton.setAttribute('aria-pressed',String(!move));
+    view.toggleAttribute('data-align-move',!panel.hidden && move);
+    hint.textContent = move ? 'Drag the image to move 1938. The divider still swipes and two fingers still zoom.'
+      : 'Drag to pan both photos when zoomed in. The divider and pinch zoom still work.';
+    view.setAttribute('aria-describedby',panel.hidden ? 'instructions' : 'instructions align-hint');
+  }
+
+  function showPanel(open) {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded',String(open));
+    document.querySelector('main').classList.toggle('editing',open);
+    setMode(moveHistoric);
+    measure();
+  }
+
+  for (const [key,[min,max]] of Object.entries(fields)) {
+    const input = inputs[key];
+    let dirty = false;
+    input.addEventListener('input',() => {
+      dirty = true;
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value) || value < min || value > max) return;
+      fit[key] = key === 'x' || key === 'y' ? Math.round(value) : value;
+      refreshFit(key); saveFit();
+    });
+    input.addEventListener('blur',() => {
+      if (dirty && Number.isFinite(input.valueAsNumber)) {
+        const value = clamp(input.valueAsNumber,min,max);
+        fit[key] = key === 'x' || key === 'y' ? Math.round(value) : value;
+        saveFit();
+      }
+      dirty = false;
+      refreshFit();
+    });
+    input.addEventListener('keydown',e => { if (e.key === 'Enter') input.blur(); });
+  }
+  for (const button of panel.querySelectorAll('[data-nudge]')) {
+    button.addEventListener('click',() => {
+      const key = button.dataset.nudge;
+      const [min,max,step] = fields[key];
+      fit[key] = clamp(Number((fit[key] + step*Number(button.dataset.sign)).toFixed(4)),min,max);
+      refreshFit(); saveFit();
+    });
+  }
+  moveButton.addEventListener('click',() => setMode(true));
+  panButton.addEventListener('click',() => setMode(false));
+  toggle.addEventListener('click',() => showPanel(panel.hidden));
+  get('align-reset').addEventListener('click',() => {
+    Object.assign(fit,base); refreshFit(); saveFit();
+    status.textContent = 'Starting fit restored. Zoom and divider unchanged.';
+  });
+  get('align-copy').addEventListener('click',async () => {
+    const value = '1938 fit (South Hill v1): rotation '+fit.angle.toFixed(4)+'° CW; scale '+fit.scale.toFixed(4)
+      +'%; X '+fit.x+' px; Y '+fit.y+' px (right/down positive; offsets from starting fit).';
+    try {
+      await navigator.clipboard.writeText(value);
+      status.textContent = 'Settings copied.';
+    } catch {
+      copyText.hidden = false;
+      copyText.value = value;
+      copyText.focus();
+      copyText.select();
+      status.textContent = 'Settings selected. Use Copy to copy them.';
+    }
+  });
+  toggle.hidden = false;
+  showValues();
 
   function limits() {
     x = clamp(x, w * (1 - scale), 0);
@@ -113,7 +296,7 @@ a{color:inherit;text-underline-offset:.16em}
     view.style.setProperty('--canvas-width', w + 'px');
     x = w / 2 - u * w * scale;
     y = h / 2 - v * h * scale;
-    render();
+    overlay(); render();
   }
 
   function zoomAt(next, atX, atY) {
@@ -148,8 +331,8 @@ a{color:inherit;text-underline-offset:.16em}
     } else if (ids.length) {
       const p = points.get(ids[0]);
       const margin = Math.min(22,w/2);
-      gesture = {mode:p.divider ? 'divider' : 'pan', id:ids[0], startX:p.x, startY:p.y,
-        x, y, startCut:clamp(x+split*w*scale,margin,w-margin), moved:false};
+      gesture = {mode:p.divider ? 'divider' : !panel.hidden && moveHistoric ? 'historic' : 'pan', id:ids[0], startX:p.x, startY:p.y,
+        x, y, fitX:fit.x, fitY:fit.y, startCut:clamp(x+split*w*scale,margin,w-margin), moved:false};
     } else {
       gesture = null;
     }
@@ -162,6 +345,7 @@ a{color:inherit;text-underline-offset:.16em}
     const cut = clamp(x + split * w * scale, 0, w);
     const onDivider = handle.contains(e.target) || Math.abs(p.x - cut) <= 12;
     if (onDivider && !points.size && e.pointerType !== 'touch') handle.focus({preventScroll:true});
+    if (gesture?.mode === 'historic') saveFit();
     points.set(e.pointerId, {...p, divider:onDivider});
     view.setPointerCapture(e.pointerId);
     if (points.size <= 2) beginGesture();
@@ -186,6 +370,11 @@ a{color:inherit;text-underline-offset:.16em}
       gesture.moved = true;
       if (gesture.mode === 'divider') {
         moveDivider(gesture.startCut + dx);
+      } else if (gesture.mode === 'historic') {
+        const pixels = canvasW / (w * scale);
+        fit.x = Math.round(clamp(gesture.fitX + dx*pixels, -canvasW, canvasW));
+        fit.y = Math.round(clamp(gesture.fitY + dy*pixels, -canvasH, canvasH));
+        refreshFit();
       } else if (scale > minZoom) {
         x = gesture.x + dx;
         y = gesture.y + dy;
@@ -196,9 +385,12 @@ a{color:inherit;text-underline-offset:.16em}
 
   function finishPointer(e) {
     if (!points.delete(e.pointerId)) return;
-    // A finger left after a pinch should pan, not grab a divider it happened to start on.
+    const afterPinch = gesture?.mode === 'pinch';
+    saveFit();
     for (const p of points.values()) p.divider = false;
     beginGesture();
+    // Let a finger left after a pinch pan, not move the historic image.
+    if (afterPinch && gesture) gesture.mode = 'pan';
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
     view.addEventListener(type, finishPointer);
@@ -234,7 +426,7 @@ a{color:inherit;text-underline-offset:.16em}
     x += delta[0]; y += delta[1]; render();
   });
 
-  measure();
+  showPanel(new URLSearchParams(location.search).get('align') === '1');
   if ('ResizeObserver' in globalThis) new ResizeObserver(measure).observe(view);
   else globalThis.addEventListener('resize', measure);
 })();
