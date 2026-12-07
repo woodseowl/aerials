@@ -22,45 +22,221 @@ figure{margin:0}
 .divider{position:absolute;inset:0 auto 0 var(--divider);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #13252077;pointer-events:none}
 .grip{position:absolute;top:50%;left:clamp(23px,var(--split),calc(100% - 23px));transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#18342e;box-shadow:0 1px 8px #0008;pointer-events:none}
 .grip svg{width:24px;height:24px}
-.compare input{position:absolute;inset:0;margin:0;width:100%;height:100%;z-index:2;opacity:0;cursor:ew-resize;touch-action:pan-y;appearance:none;-webkit-appearance:none;background:transparent}
-.compare input::-webkit-slider-runnable-track{height:100%}
-.compare input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1px;height:100%}
-.compare input::-moz-range-track{height:100%}
-.compare input::-moz-range-thumb{width:1px;height:44px;border:0}
 .compare:focus-within{outline:3px solid #28664e;outline-offset:4px}
 noscript{display:block;margin-top:.65rem}
 figcaption{font-size:.85rem;color:var(--muted);margin-top:.85rem}
 a{color:inherit;text-underline-offset:.16em}
+
+.zoom-tools{display:flex;align-items:center;gap:7px;margin:0 0 .8rem;flex-wrap:wrap}
+.zoom-tools button{appearance:none;min-width:44px;min-height:44px;padding:0 .7rem;background:#fff;color:var(--ink);border:1px solid #a7b7ab;border-radius:7px;font:inherit;font-weight:650;cursor:pointer}
+.zoom-tools button[aria-disabled="true"]{opacity:.5;cursor:default}
+.zoom-level{font-size:.86rem;min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+.compare{--cut:50%;--handle:50%;--image-transform:translate(0,0) scale(1);touch-action:none;user-select:none;overscroll-behavior:contain;cursor:default}
+.compare[data-zoomed]{cursor:grab}
+.compare[data-panning]{cursor:grabbing}
+.layer,.reveal{position:absolute;inset:0;pointer-events:none}
+.layer{transform:var(--image-transform);transform-origin:0 0;will-change:transform}
+.reveal{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.compare img{width:100%;height:100%;-webkit-user-drag:none}
+.compare .divider{left:clamp(1px,var(--cut),calc(100% - 1px))}
+.compare .grip{left:var(--handle);z-index:2;pointer-events:auto;cursor:ew-resize;touch-action:none}
+.grip:focus-visible,.zoom-tools button:focus-visible{outline:3px solid #28664e;outline-offset:3px}
+.compare:focus-within{outline:none}
+.compare:focus-visible{outline:3px solid #28664e;outline-offset:4px}
 </style>
 </head>
 <body>
 <main>
   <p class="eyebrow">Tompkins County, New York</p>
   <h1>South Hill, then and now</h1>
-  <p class="instructions" id="instructions">Drag or swipe the divider. With the slider focused, use the arrow keys.</p>
+  <p class="instructions" id="instructions">Pinch or use + and − to zoom. Drag the image to pan, or drag the divider to compare.</p>
+  <div class="zoom-tools" role="group" aria-label="Photo zoom">
+    <button type="button" id="zoom-out" aria-label="Zoom out" aria-disabled="true">−</button>
+    <span class="zoom-level" id="zoom-level" aria-live="polite">100%</span>
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="zoom-reset">Reset</button>
+  </div>
   <figure aria-label="Aerial view of South Hill in 1938 and 2023">
     <div class="key"><span>June 14, 1938</span><span>Spring 2023</span></div>
-    <div class="compare" id="comparison">
-      <img src="photos/2023-South-Hill-detail-aligned.jpg" width="3072" height="2416" alt="Spring 2023 color aerial of South Hill, aligned to the 1938 photograph." draggable="false">
-      <img class="historic" src="photos/1938-ARU-3-7-detail.jpg" width="3072" height="2416" alt="June 14, 1938 black-and-white aerial of South Hill, frame ARU-3-7." draggable="false">
+    <div class="compare" id="comparison" tabindex="0" role="group" aria-label="Aerial photo viewport" aria-describedby="instructions">
+      <div class="layer"><img src="photos/2023-South-Hill-detail-aligned.jpg" width="3072" height="2416" alt="Spring 2023 color aerial of South Hill, aligned to the 1938 photograph." draggable="false"></div>
+      <div class="reveal"><div class="layer"><img class="historic" src="photos/1938-ARU-3-7-detail.jpg" width="3072" height="2416" alt="June 14, 1938 black-and-white aerial of South Hill, frame ARU-3-7." draggable="false"></div></div>
       <div class="divider" aria-hidden="true"></div>
-      <div class="grip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
-      <input id="split" type="range" min="0" max="100" value="50" aria-label="1938 image reveal" aria-describedby="instructions" aria-valuetext="50% 1938, 50% 2023">
+      <div class="grip" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="1938 image reveal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% 1938, 50% 2023"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
     </div>
     <noscript>Enable JavaScript to move the divider, or open the <a href="photos/1938-ARU-3-7-northeast.jpg">1938 photo</a> and the <a href="photos/South-Hill-2023-aligned-to-ARU-3-7.jpg">2023 photo</a> separately.</noscript>
     <figcaption>1938: <a href="https://digital.library.cornell.edu/catalog/ss:201807">Cornell University Library, ARU-3-7</a>. 2023: <a href="https://orthos.its.ny.gov/arcgis/rest/services/wms/2023/MapServer">New York State orthoimagery</a>, aligned to the historic frame. Contrast and detail enhanced for viewing; alignment refined near Comfort Road.</figcaption>
   </figure>
 </main>
 <script>
-const split = document.getElementById('split');
-const comparison = document.getElementById('comparison');
-function updateComparison() {
-  const percent = Number(split.value);
-  comparison.style.setProperty('--split', percent + '%');
-  split.setAttribute('aria-valuetext', percent + '% 1938, ' + (100 - percent) + '% 2023');
-}
-split.addEventListener('input', updateComparison);
-updateComparison();
+(() => {
+  'use strict';
+  const view = document.getElementById('comparison');
+  const handle = document.getElementById('split');
+  const plus = document.getElementById('zoom-in');
+  const minus = document.getElementById('zoom-out');
+  const reset = document.getElementById('zoom-reset');
+  const level = document.getElementById('zoom-level');
+  const points = new Map();
+  const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+  const minZoom = 1, maxZoom = 8, step = 1.5;
+  let w = 0, h = 0, scale = 1, x = 0, y = 0, split = .5;
+  let gesture = null;
+
+  function limits() {
+    x = clamp(x, w * (1 - scale), 0);
+    y = clamp(y, h * (1 - scale), 0);
+  }
+
+  function render() {
+    if (!w || !h) return;
+    limits();
+    const cut = clamp(x + split * w * scale, 0, w);
+    const margin = Math.min(22, w / 2);
+    const percent = Math.round(cut / w * 100);
+    const zoom = Math.round(scale * 100);
+    view.style.setProperty('--image-transform', 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')');
+    view.style.setProperty('--cut', cut + 'px');
+    view.style.setProperty('--handle', clamp(cut, margin, w - margin) + 'px');
+    view.toggleAttribute('data-zoomed', scale > minZoom);
+    handle.setAttribute('aria-valuenow', String(percent));
+    handle.setAttribute('aria-valuetext', percent + '% 1938, ' + (100 - percent) + '% 2023');
+    if (level.textContent !== zoom + '%') level.textContent = zoom + '%';
+    minus.setAttribute('aria-disabled', String(scale <= minZoom));
+    plus.setAttribute('aria-disabled', String(scale >= maxZoom));
+  }
+
+  function measure() {
+    const rect = view.getBoundingClientRect();
+    if (!rect.width || !rect.height || (w === rect.width && h === rect.height)) return;
+    const u = w ? (w / 2 - x) / (w * scale) : .5;
+    const v = h ? (h / 2 - y) / (h * scale) : .5;
+    w = rect.width; h = rect.height;
+    x = w / 2 - u * w * scale;
+    y = h / 2 - v * h * scale;
+    render();
+  }
+
+  function zoomAt(next, atX, atY) {
+    if (!w || !h) return;
+    const nextScale = clamp(next, minZoom, maxZoom);
+    const ratio = nextScale / scale;
+    x = atX - (atX - x) * ratio;
+    y = atY - (atY - y) * ratio;
+    scale = nextScale;
+    render();
+  }
+
+  function moveDivider(viewX) {
+    if (!w) return;
+    split = clamp((clamp(viewX, 0, w) - x) / (w * scale), 0, 1);
+    render();
+  }
+
+  function position(e) {
+    const rect = view.getBoundingClientRect();
+    return {x:e.clientX - rect.left, y:e.clientY - rect.top};
+  }
+  const midpoint = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+  const distance = (a,b) => Math.max(1, Math.hypot(a.x-b.x,a.y-b.y));
+  function beginGesture() {
+    const ids = [...points.keys()];
+    if (ids.length >= 2) {
+      const a = points.get(ids[0]), b = points.get(ids[1]);
+      const mid = midpoint(a,b);
+      gesture = {mode:'pinch', ids:ids.slice(0,2), initialScale:scale, initialDistance:distance(a,b),
+        imageX:(mid.x-x)/scale, imageY:(mid.y-y)/scale};
+    } else if (ids.length) {
+      const p = points.get(ids[0]);
+      const margin = Math.min(22,w/2);
+      gesture = {mode:p.divider ? 'divider' : 'pan', id:ids[0], startX:p.x, startY:p.y,
+        x, y, startCut:clamp(x+split*w*scale,margin,w-margin), moved:false};
+    } else {
+      gesture = null;
+    }
+    view.toggleAttribute('data-panning', !!gesture && gesture.mode === 'pan' && scale > minZoom);
+  }
+
+  view.addEventListener('pointerdown', e => {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !w) return;
+    const onDivider = handle.contains(e.target);
+    if (onDivider && !points.size) handle.focus({preventScroll:true});
+    points.set(e.pointerId, {...position(e), divider:onDivider});
+    view.setPointerCapture(e.pointerId);
+    if (points.size <= 2) beginGesture();
+  });
+
+  view.addEventListener('pointermove', e => {
+    const prev = points.get(e.pointerId);
+    if (!prev || !gesture) return;
+    const p = {...position(e), divider:prev.divider};
+    points.set(e.pointerId,p);
+    if (gesture.mode === 'pinch') {
+      const [a,b] = gesture.ids.map(id => points.get(id));
+      if (!a || !b) return;
+      const mid = midpoint(a,b);
+      scale = clamp(gesture.initialScale * distance(a,b) / gesture.initialDistance,minZoom,maxZoom);
+      x = mid.x - gesture.imageX * scale;
+      y = mid.y - gesture.imageY * scale;
+      render();
+    } else if (gesture.id === e.pointerId) {
+      const dx = p.x - gesture.startX, dy = p.y - gesture.startY;
+      if (!gesture.moved && Math.hypot(dx,dy) < 3) return;
+      gesture.moved = true;
+      if (gesture.mode === 'divider') {
+        moveDivider(gesture.startCut + dx);
+      } else if (scale > minZoom) {
+        x = gesture.x + dx;
+        y = gesture.y + dy;
+        render();
+      }
+    }
+  });
+
+  function finishPointer(e) {
+    if (!points.delete(e.pointerId)) return;
+    // A finger left after a pinch should pan, not grab a divider it happened to start on.
+    for (const p of points.values()) p.divider = false;
+    beginGesture();
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    view.addEventListener(type, finishPointer);
+  }
+
+  plus.addEventListener('click', () => zoomAt(scale * step,w/2,h/2));
+  minus.addEventListener('click', () => zoomAt(scale / step,w/2,h/2));
+  reset.addEventListener('click', () => {scale=1; x=0; y=0; split=.5; render();});
+  view.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const p = position(e);
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1);
+    zoomAt(scale * Math.exp(-delta*.006),p.x,p.y);
+  }, {passive:false});
+
+  handle.addEventListener('keydown', e => {
+    const cut = clamp(x + split*w*scale,0,w);
+    const choices = {ArrowLeft:cut-w*.01,ArrowDown:cut-w*.01,ArrowRight:cut+w*.01,ArrowUp:cut+w*.01,
+      Home:0,End:w,PageDown:cut-w*.1,PageUp:cut+w*.1};
+    if (!Object.hasOwn(choices,e.key)) return;
+    e.preventDefault();
+    moveDivider(choices[e.key]);
+  });
+  view.addEventListener('keydown', e => {
+    if (e.target !== view) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(scale*step,w/2,h/2); return; }
+    if (e.key === '-') { e.preventDefault(); zoomAt(scale/step,w/2,h/2); return; }
+    if (scale <= 1) return;
+    const delta = {ArrowLeft:[32,0],ArrowRight:[-32,0],ArrowUp:[0,32],ArrowDown:[0,-32]}[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    x += delta[0]; y += delta[1]; render();
+  });
+
+  measure();
+  if ('ResizeObserver' in globalThis) new ResizeObserver(measure).observe(view);
+  else globalThis.addEventListener('resize', measure);
+})();
 </script>
 </body>
 </html>
