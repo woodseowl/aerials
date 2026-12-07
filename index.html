@@ -16,13 +16,11 @@ h1{margin:.1em 0 .12em;font-family:Georgia,serif;font-size:clamp(2.3rem,7vw,4rem
 figure{margin:0}
 .key{display:flex;justify-content:space-between;gap:12px;margin:0 0 .4rem;font-size:.9rem;font-weight:750}
 .key span:last-child{text-align:right}
-.compare{--split:50%;--divider:clamp(2px,var(--split),calc(100% - 2px));position:relative;aspect-ratio:3072/2416;overflow:hidden;border-radius:8px;background:#4a554c;isolation:isolate}
+.compare{position:relative;aspect-ratio:3072/2416;overflow:hidden;border-radius:8px;background:#4a554c;isolation:isolate}
 .compare img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
-.compare .historic{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
-.divider{position:absolute;inset:0 auto 0 var(--divider);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #13252077;pointer-events:none}
-.grip{position:absolute;top:50%;left:clamp(23px,var(--split),calc(100% - 23px));transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#18342e;box-shadow:0 1px 8px #0008;pointer-events:none}
+.divider{position:absolute;inset:0 auto 0 50%;width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #13252077;pointer-events:none}
+.grip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#18342e;box-shadow:0 1px 8px #0008;pointer-events:none}
 .grip svg{width:24px;height:24px}
-.compare:focus-within{outline:3px solid #28664e;outline-offset:4px}
 noscript{display:block;margin-top:.65rem}
 figcaption{font-size:.85rem;color:var(--muted);margin-top:.85rem}
 a{color:inherit;text-underline-offset:.16em}
@@ -31,15 +29,15 @@ a{color:inherit;text-underline-offset:.16em}
 .zoom-tools button{appearance:none;min-width:44px;min-height:44px;padding:0 .7rem;background:#fff;color:var(--ink);border:1px solid #a7b7ab;border-radius:7px;font:inherit;font-weight:650;cursor:pointer}
 .zoom-tools button[aria-disabled="true"]{opacity:.5;cursor:default}
 .zoom-level{font-size:.86rem;min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
-.compare{--cut:50%;--handle:50%;--image-transform:translate(0,0) scale(1);touch-action:none;user-select:none;overscroll-behavior:contain;cursor:default}
+.compare{--cut:50%;--handle:50%;--image-transform:none;touch-action:none;user-select:none;overscroll-behavior:contain;cursor:default}
 .compare[data-zoomed]{cursor:grab}
 .compare[data-panning]{cursor:grabbing}
-.layer,.reveal{position:absolute;inset:0;pointer-events:none}
-.layer{transform:var(--image-transform);transform-origin:0 0;will-change:transform}
-.reveal{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.layer{position:absolute;inset:0;pointer-events:none;transform:var(--image-transform);transform-origin:0 0}
+.reveal{position:absolute;inset:0 auto 0 0;width:var(--cut);overflow:hidden;pointer-events:none;z-index:1}
+.reveal>.layer{inset:0 auto auto 0;width:var(--canvas-width,200%);height:100%}
 .compare img{width:100%;height:100%;-webkit-user-drag:none}
-.compare .divider{left:clamp(1px,var(--cut),calc(100% - 1px))}
-.compare .grip{left:var(--handle);z-index:2;pointer-events:auto;cursor:ew-resize;touch-action:none}
+.compare .divider{left:clamp(1px,var(--cut),calc(100% - 1px));z-index:2}
+.compare .grip{left:var(--handle);z-index:3;pointer-events:auto;cursor:ew-resize;touch-action:none}
 .grip:focus-visible,.zoom-tools button:focus-visible{outline:3px solid #28664e;outline-offset:3px}
 .compare:focus-within{outline:none}
 .compare:focus-visible{outline:3px solid #28664e;outline-offset:4px}
@@ -95,7 +93,7 @@ a{color:inherit;text-underline-offset:.16em}
     const margin = Math.min(22, w / 2);
     const percent = Math.round(cut / w * 100);
     const zoom = Math.round(scale * 100);
-    view.style.setProperty('--image-transform', 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')');
+    view.style.setProperty('--image-transform', scale === 1 ? 'none' : 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')');
     view.style.setProperty('--cut', cut + 'px');
     view.style.setProperty('--handle', clamp(cut, margin, w - margin) + 'px');
     view.toggleAttribute('data-zoomed', scale > minZoom);
@@ -112,6 +110,7 @@ a{color:inherit;text-underline-offset:.16em}
     const u = w ? (w / 2 - x) / (w * scale) : .5;
     const v = h ? (h / 2 - y) / (h * scale) : .5;
     w = rect.width; h = rect.height;
+    view.style.setProperty('--canvas-width', w + 'px');
     x = w / 2 - u * w * scale;
     y = h / 2 - v * h * scale;
     render();
@@ -159,9 +158,11 @@ a{color:inherit;text-underline-offset:.16em}
 
   view.addEventListener('pointerdown', e => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || !w) return;
-    const onDivider = handle.contains(e.target);
-    if (onDivider && !points.size) handle.focus({preventScroll:true});
-    points.set(e.pointerId, {...position(e), divider:onDivider});
+    const p = position(e);
+    const cut = clamp(x + split * w * scale, 0, w);
+    const onDivider = handle.contains(e.target) || Math.abs(p.x - cut) <= 12;
+    if (onDivider && !points.size && e.pointerType !== 'touch') handle.focus({preventScroll:true});
+    points.set(e.pointerId, {...p, divider:onDivider});
     view.setPointerCapture(e.pointerId);
     if (points.size <= 2) beginGesture();
   });
