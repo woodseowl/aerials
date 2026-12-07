@@ -131,7 +131,18 @@ a{color:inherit;text-underline-offset:.16em}
         <input type="number" inputmode="decimal" id="align-y" step="1" min="-2567" max="2567">
         <button type="button" data-nudge="y" data-sign="1" aria-label="Move down">+</button>
       </div></div>
+      <div class="align-field"><label for="align-ns">N–S taper (%)</label><div class="stepper">
+        <button type="button" data-nudge="ns" data-sign="-1" aria-label="Narrow north edge">−</button>
+        <input type="number" inputmode="decimal" id="align-ns" step=".01" min="-20" max="20" aria-describedby="keystone-hint">
+        <button type="button" data-nudge="ns" data-sign="1" aria-label="Narrow south edge">+</button>
+      </div></div>
+      <div class="align-field"><label for="align-ew">E–W taper (%)</label><div class="stepper">
+        <button type="button" data-nudge="ew" data-sign="-1" aria-label="Narrow west edge">−</button>
+        <input type="number" inputmode="decimal" id="align-ew" step=".01" min="-20" max="20" aria-describedby="keystone-hint">
+        <button type="button" data-nudge="ew" data-sign="1" aria-label="Narrow east edge">+</button>
+      </div></div>
     </div>
+    <p class="align-note" id="keystone-hint">Positive taper narrows the south or east edge. Negative narrows the opposite edge.</p>
     <div class="align-actions">
       <button type="button" id="align-reset">Reset fit</button>
       <button type="button" id="align-copy">Copy settings</button>
@@ -158,10 +169,10 @@ a{color:inherit;text-underline-offset:.16em}
 
   // Overlay transform is independent of the shared zoom/pan and the divider.
   // X/Y are in the 3183 x 2567 comparison canvas, right/down positive.
-  const base = Object.freeze({angle:2.723245907, scale:98.55093403, x:0, y:0});
+  const base = Object.freeze({angle:2.723245907, scale:98.55093403, x:0, y:0, ns:0, ew:0});
   const settingsKey = 'south-hill-align-v1';
   const canvasW = 3183, canvasH = 2567;
-  const fields = {angle:[-180,180,.1], scale:[25,250,.1], x:[-canvasW,canvasW,5], y:[-canvasH,canvasH,5]};
+  const fields = {angle:[-180,180,.1], scale:[25,250,.1], x:[-canvasW,canvasW,5], y:[-canvasH,canvasH,5], ns:[-20,20,.1], ew:[-20,20,.1]};
   const fit = {...base};
   const get = id => document.getElementById(id);
   const panel = get('align-panel'), toggle = get('align-toggle');
@@ -186,8 +197,13 @@ a{color:inherit;text-underline-offset:.16em}
     const unit = w / canvasW;
     const angle = fit.angle - base.angle;
     const ratio = fit.scale / base.scale;
+    // Projective divide about the canvas center, before the relative similarity.
+    // At the south/east edge the denominator grows by the entered fraction.
+    const u = w ? fit.ew / (50*w) : 0;
+    const v = h ? fit.ns / (50*h) : 0;
+    const keystone = u || v ? ' matrix3d(1,0,0,'+u+',0,1,0,'+v+',0,0,1,0,0,0,0,1)' : '';
     view.style.setProperty('--historic-transform',
-      'translate('+fit.x*unit+'px,'+fit.y*unit+'px) rotate('+angle+'deg) scale('+ratio+')');
+      'translate('+fit.x*unit+'px,'+fit.y*unit+'px) rotate('+angle+'deg) scale('+ratio+')'+keystone);
   }
 
   function showValues(skip) {
@@ -268,8 +284,9 @@ a{color:inherit;text-underline-offset:.16em}
     status.textContent = 'Starting fit restored. Zoom and divider unchanged.';
   });
   get('align-copy').addEventListener('click',async () => {
-    const value = '1938 fit (South Hill v1): rotation '+fit.angle.toFixed(4)+'° CW; scale '+fit.scale.toFixed(4)
-      +'%; X '+fit.x+' px; Y '+fit.y+' px (right/down positive; offsets from starting fit).';
+    const value = '1938 fit (South Hill v2): rotation '+fit.angle.toFixed(4)+'° CW; scale '+fit.scale.toFixed(4)
+      +'%; X '+fit.x+' px; Y '+fit.y+' px (right/down positive; offsets from starting fit)'
+      +'; N–S taper '+fit.ns.toFixed(4)+'%; E–W taper '+fit.ew.toFixed(4)+'%.';
     copyText.value = value;
     copyText.hidden = false;
     status.textContent = 'You can also select and copy the settings below.';
