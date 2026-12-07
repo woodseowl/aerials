@@ -30,7 +30,7 @@ a{color:inherit;text-underline-offset:.16em}
 .zoom-tools button[aria-disabled="true"]{opacity:.5;cursor:default}
 .zoom-level{font-size:.86rem;min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
 .compare{--cut:50%;--handle:50%;--image-transform:none;touch-action:none;user-select:none;overscroll-behavior:contain;cursor:default}
-.compare[data-zoomed]{cursor:grab}
+.compare[data-zoomed]:not([data-editing]){cursor:grab}
 .compare[data-panning]{cursor:grabbing}
 .layer{position:absolute;inset:0;pointer-events:none;transform:var(--image-transform);transform-origin:0 0}
 .reveal{position:absolute;inset:0 auto 0 0;width:var(--cut);overflow:hidden;pointer-events:none;z-index:1}
@@ -46,7 +46,12 @@ a{color:inherit;text-underline-offset:.16em}
 .compare .historic{transform:var(--historic-transform,none);transform-origin:center}
 .align-toggle{margin-inline-start:auto}
 .align-toggle[aria-expanded="true"],.align-mode button[aria-pressed="true"]{background:#18342e;color:white;border-color:#18342e}
-.compare[data-align-move]{cursor:move}
+.compare[data-ghost] .reveal{width:100%;opacity:var(--ghost-opacity,.5)}
+.compare[data-ghost] .divider,.compare[data-ghost] .grip{display:none}
+.ghost-control{margin:.5rem 0 .25rem}
+.ghost-control label{display:flex;justify-content:space-between;gap:.5rem;font-size:.86rem;font-weight:700}
+.ghost-control input{display:block;width:100%;height:44px;margin:0;accent-color:#28664e;cursor:pointer}
+.ghost-control output{font-variant-numeric:tabular-nums}
 .align-panel{margin-top:.85rem;padding:12px;border:1px solid #bac8bd;border-radius:8px;background:#edf1e9}
 .align-panel h2{margin:0 0 .25rem;font-size:1.08rem}
 .align-note{font-size:.86rem;color:var(--muted);margin:0 0 .65rem}
@@ -74,7 +79,7 @@ a{color:inherit;text-underline-offset:.16em}
 <main>
   <p class="eyebrow">Tompkins County, New York</p>
   <h1>South Hill, then and now</h1>
-  <p class="instructions" id="instructions">Pinch or use + and − to zoom. Drag the image to pan, or drag the divider to compare.</p>
+  <p class="instructions" id="instructions">Pinch or use + and − to zoom. Drag the divider to compare.</p>
   <div class="zoom-tools" role="group" aria-label="Photo zoom">
     <button type="button" id="zoom-out" aria-label="Zoom out" aria-disabled="true">−</button>
     <span class="zoom-level" id="zoom-level" aria-live="polite">100%</span>
@@ -96,10 +101,14 @@ a{color:inherit;text-underline-offset:.16em}
   </figure>
   <section class="align-panel" id="align-panel" aria-labelledby="align-heading" hidden>
     <h2 id="align-heading">Align the 1938 photo</h2>
-    <p class="align-note" id="align-hint">Drag the image to move 1938. The divider still swipes and two fingers still zoom.</p>
-    <div class="align-mode" role="group" aria-label="One-finger drag">
-      <button type="button" id="move-1938" aria-pressed="true">Move 1938</button>
-      <button type="button" id="pan-view" aria-pressed="false">Pan view</button>
+    <p class="align-note" id="align-hint">Position 1938 with the X/Y fields. Two fingers pan and zoom.</p>
+    <div class="align-mode" role="group" aria-label="Comparison mode">
+      <button type="button" id="swipe-mode" aria-pressed="true">Swipe</button>
+      <button type="button" id="ghost-mode" aria-pressed="false">Ghost</button>
+    </div>
+    <div class="ghost-control" id="ghost-control" hidden>
+      <label for="ghost-opacity">1938 opacity <output id="ghost-value" for="ghost-opacity" aria-hidden="true">50%</output></label>
+      <input id="ghost-opacity" type="range" min="0" max="100" step="1" value="50" aria-valuetext="50% 1938">
     </div>
     <div class="align-fields">
       <div class="align-field"><label for="align-angle">Rotation (° CW)</label><div class="stepper">
@@ -155,11 +164,12 @@ a{color:inherit;text-underline-offset:.16em}
   const fields = {angle:[-180,180,.1], scale:[25,250,.1], x:[-canvasW,canvasW,5], y:[-canvasH,canvasH,5]};
   const fit = {...base};
   const get = id => document.getElementById(id);
-  const panel = get('align-panel'), toggle = get('align-toggle'), hint = get('align-hint');
-  const moveButton = get('move-1938'), panButton = get('pan-view');
+  const panel = get('align-panel'), toggle = get('align-toggle');
+  const swipeButton = get('swipe-mode'), ghostButton = get('ghost-mode');
+  const ghostControl = get('ghost-control'), opacity = get('ghost-opacity'), ghostValue = get('ghost-value');
   const copyText = get('align-copy-text'), status = get('align-status');
   const inputs = Object.fromEntries(Object.keys(fields).map(k => [k,get('align-'+k)]));
-  let moveHistoric = true;
+  let ghost = false;
 
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey));
@@ -193,21 +203,29 @@ a{color:inherit;text-underline-offset:.16em}
     showValues(skip);
   }
 
-  function setMode(move) {
-    moveHistoric = move;
-    moveButton.setAttribute('aria-pressed',String(move));
-    panButton.setAttribute('aria-pressed',String(!move));
-    view.toggleAttribute('data-align-move',!panel.hidden && move);
-    hint.textContent = move ? 'Drag the image to move 1938. The divider still swipes and two fingers still zoom.'
-      : 'Drag to pan both photos when zoomed in. The divider and pinch zoom still work.';
-    view.setAttribute('aria-describedby',panel.hidden ? 'instructions' : 'instructions align-hint');
+  function setComparison(showGhost) {
+    ghost = showGhost;
+    const active = ghost && !panel.hidden;
+    view.toggleAttribute('data-ghost',active);
+    swipeButton.setAttribute('aria-pressed',String(!ghost));
+    ghostButton.setAttribute('aria-pressed',String(ghost));
+    ghostControl.hidden = !active;
+  }
+
+  function setOpacity() {
+    const percent = Number(opacity.value);
+    ghostValue.textContent = percent+'%';
+    opacity.setAttribute('aria-valuetext',percent+'% 1938');
+    view.style.setProperty('--ghost-opacity',String(percent/100));
   }
 
   function showPanel(open) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded',String(open));
     document.querySelector('main').classList.toggle('editing',open);
-    setMode(moveHistoric);
+    view.toggleAttribute('data-editing',open);
+    view.setAttribute('aria-describedby',open ? 'align-hint' : 'instructions');
+    setComparison(ghost);
     measure();
   }
 
@@ -240,8 +258,10 @@ a{color:inherit;text-underline-offset:.16em}
       refreshFit(); saveFit();
     });
   }
-  moveButton.addEventListener('click',() => setMode(true));
-  panButton.addEventListener('click',() => setMode(false));
+  swipeButton.addEventListener('click',() => setComparison(false));
+  ghostButton.addEventListener('click',() => setComparison(true));
+  opacity.addEventListener('input',setOpacity);
+  setOpacity();
   toggle.addEventListener('click',() => showPanel(panel.hidden));
   get('align-reset').addEventListener('click',() => {
     Object.assign(fit,base); refreshFit(); saveFit();
@@ -330,8 +350,8 @@ a{color:inherit;text-underline-offset:.16em}
     } else if (ids.length) {
       const p = points.get(ids[0]);
       const margin = Math.min(22,w/2);
-      gesture = {mode:p.divider ? 'divider' : !panel.hidden && moveHistoric ? 'historic' : 'pan', id:ids[0], startX:p.x, startY:p.y,
-        x, y, fitX:fit.x, fitY:fit.y, startCut:clamp(x+split*w*scale,margin,w-margin), moved:false};
+      gesture = {mode:p.divider ? 'divider' : panel.hidden ? 'pan' : 'idle', id:ids[0], startX:p.x, startY:p.y,
+        x, y, startCut:clamp(x+split*w*scale,margin,w-margin), moved:false};
     } else {
       gesture = null;
     }
@@ -342,9 +362,8 @@ a{color:inherit;text-underline-offset:.16em}
     if ((e.pointerType === 'mouse' && e.button !== 0) || !w) return;
     const p = position(e);
     const cut = clamp(x + split * w * scale, 0, w);
-    const onDivider = handle.contains(e.target) || Math.abs(p.x - cut) <= 12;
+    const onDivider = !view.hasAttribute('data-ghost') && (handle.contains(e.target) || Math.abs(p.x - cut) <= 12);
     if (onDivider && !points.size && e.pointerType !== 'touch') handle.focus({preventScroll:true});
-    if (gesture?.mode === 'historic') saveFit();
     points.set(e.pointerId, {...p, divider:onDivider});
     view.setPointerCapture(e.pointerId);
     if (points.size <= 2) beginGesture();
@@ -369,12 +388,7 @@ a{color:inherit;text-underline-offset:.16em}
       gesture.moved = true;
       if (gesture.mode === 'divider') {
         moveDivider(gesture.startCut + dx);
-      } else if (gesture.mode === 'historic') {
-        const pixels = canvasW / (w * scale);
-        fit.x = Math.round(clamp(gesture.fitX + dx*pixels, -canvasW, canvasW));
-        fit.y = Math.round(clamp(gesture.fitY + dy*pixels, -canvasH, canvasH));
-        refreshFit();
-      } else if (scale > minZoom) {
+      } else if (gesture.mode === 'pan' && scale > minZoom) {
         x = gesture.x + dx;
         y = gesture.y + dy;
         render();
@@ -384,12 +398,8 @@ a{color:inherit;text-underline-offset:.16em}
 
   function finishPointer(e) {
     if (!points.delete(e.pointerId)) return;
-    const afterPinch = gesture?.mode === 'pinch';
-    saveFit();
     for (const p of points.values()) p.divider = false;
     beginGesture();
-    // Let a finger left after a pinch pan, not move the historic image.
-    if (afterPinch && gesture) gesture.mode = 'pan';
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
     view.addEventListener(type, finishPointer);
@@ -425,7 +435,9 @@ a{color:inherit;text-underline-offset:.16em}
     x += delta[0]; y += delta[1]; render();
   });
 
-  showPanel(new URLSearchParams(location.search).get('align') === '1');
+  const query = new URLSearchParams(location.search);
+  ghost = query.get('mode') === 'ghost';
+  showPanel(query.get('align') === '1');
   if ('ResizeObserver' in globalThis) new ResizeObserver(measure).observe(view);
   else globalThis.addEventListener('resize', measure);
 })();
